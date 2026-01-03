@@ -2,4 +2,4 @@
 
 my tg - t.me/Aotpy
 
-channel - @obitostuffs / @obitoapo
+channel - @obitostuffs / @obitoapi
