@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GIT.RAWZR - GitHub to Raw Link Converter</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0d1117 0%, #161b22 100%);
+            color: #c9d1d9;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background-color: #161b22;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
+            border: 1px solid #30363d;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, #58a6ff, #238636, #f78166);
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+        
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 12px;
+            background: linear-gradient(90deg, #58a6ff, #c9d1d9);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+        
+        .tagline {
+            color: #8b949e;
+            font-size: 1.2rem;
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+        
+        .highlight {
+            color: #58a6ff;
+            font-weight: 700;
+        }
+        
+        hr {
+            border: none;
+            height: 2px;
+            background: linear-gradient(90deg, #58a6ff, #238636, #f78166);
+            margin: 30px 0;
+            opacity: 0.5;
+        }
+        
+        .converter-box {
+            background: linear-gradient(145deg, #0d1117, #010409);
+            border-radius: 16px;
+            padding: 35px;
+            margin-bottom: 40px;
+            border: 1px solid #30363d;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+        }
+        
+        .input-section, .output-section {
+            margin-bottom: 30px;
+        }
+        
+        .section-title {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            color: #c9d1d9;
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+        
+        .section-title i {
+            margin-right: 12px;
+            color: #58a6ff;
+            font-size: 1.4rem;
+        }
+        
+        .input-area, .output-area {
+            background-color: #010409;
+            border: 2px solid #30363d;
+            border-radius: 12px;
+            padding: 20px;
+            min-height: 120px;
+            position: relative;
+            transition: all 0.3s;
+        }
+        
+        .input-area:focus-within {
+            border-color: #58a6ff;
+            box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.2);
+        }
+        
+        .input-area.filled {
+            border-color: #238636;
+        }
+        
+        .input-placeholder, .output-placeholder {
+            color: #6e7681;
+            font-size: 1.1rem;
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            pointer-events: none;
+            transition: all 0.3s;
+        }
+        
+        .input-area.filled .input-placeholder,
+        .output-area.filled .output-placeholder {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        
+        .github-link, .raw-link {
+            color: #c9d1d9;
+            font-size: 1.1rem;
+            word-break: break-all;
+            line-height: 1.6;
+            font-family: 'Monaco', 'Courier New', monospace;
+            width: 100%;
+            background: transparent;
+            border: none;
+            outline: none;
+            resize: none;
+            min-height: 80px;
+            padding: 0;
+        }
+        
+        .raw-link {
+            color: #238636;
+        }
+        
+        .error-message {
+            color: #f78166;
+            font-size: 1rem;
+            margin-top: 10px;
+            padding: 10px 15px;
+            background-color: rgba(247, 129, 102, 0.1);
+            border-radius: 8px;
+            border-left: 4px solid #f78166;
+            display: none;
+        }
+        
+        .error-message.show {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .paste-btn, .clear-btn, .generate-btn, .copy-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 14px 24px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+        }
+        
+        .paste-btn {
+            background: linear-gradient(90deg, #6e7681, #8b949e);
+            color: white;
+        }
+        
+        .paste-btn:hover {
+            background: linear-gradient(90deg, #8b949e, #a0a7b1);
+            transform: translateY(-3px);
+            box-shadow: 0 7px 15px rgba(110, 118, 129, 0.3);
+        }
+        
+        .clear-btn {
+            background: linear-gradient(90deg, #6e7681, #8b949e);
+            color: white;
+        }
+        
+        .clear-btn:hover {
+            background: linear-gradient(90deg, #8b949e, #a0a7b1);
+            transform: translateY(-3px);
+        }
+        
+        .generate-btn {
+            background: linear-gradient(90deg, #238636, #2ea043);
+            color: white;
+        }
+        
+        .generate-btn:hover {
+            background: linear-gradient(90deg, #2ea043, #3fb950);
+            transform: translateY(-3px);
+            box-shadow: 0 7px 15px rgba(35, 134, 54, 0.3);
+        }
+        
+        .generate-btn:disabled {
+            background: linear-gradient(90deg, #30363d, #484f58);
+            color: #8b949e;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .copy-btn {
+            background: linear-gradient(90deg, #1f6feb, #58a6ff);
+            color: white;
+            display: none;
+        }
+        
+        .copy-btn.active {
+            display: flex;
+        }
+        
+        .copy-btn:hover {
+            background: linear-gradient(90deg, #58a6ff, #79c0ff);
+            transform: translateY(-3px);
+            box-shadow: 0 7px 15px rgba(31, 111, 235, 0.3);
+        }
+        
+        .arrow-container {
+            text-align: center;
+            margin: 25px 0;
+            position: relative;
+        }
+        
+        .arrow-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #1f6feb, #58a6ff);
+            border-radius: 50%;
+            color: white;
+            font-size: 1.5rem;
+            box-shadow: 0 8px 20px rgba(31, 111, 235, 0.3);
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .examples {
+            background: linear-gradient(145deg, #0d1117, #010409);
+            border-radius: 16px;
+            padding: 30px;
+            border: 1px solid #30363d;
+            margin-bottom: 40px;
+        }
+        
+        .examples h3 {
+            color: #58a6ff;
+            margin-bottom: 25px;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+        }
+        
+        .examples h3 i {
+            margin-right: 12px;
+        }
+        
+        .example-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .example-item {
+            background-color: #010409;
+            border-radius: 10px;
+            padding: 20px;
+            border: 1px solid #30363d;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .example-item:hover {
+            transform: translateY(-5px);
+            border-color: #58a6ff;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .example-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #c9d1d9;
+        }
+        
+        .example-url {
+            color: #8b949e;
+            font-size: 0.95rem;
+            word-break: break-all;
+            font-family: 'Monaco', 'Courier New', monospace;
+            line-height: 1.5;
+        }
+        
+        .example-arrow {
+            text-align: center;
+            color: #58a6ff;
+            margin: 8px 0;
+            font-size: 0.9rem;
+        }
+        
+        .example-result {
+            color: #238636;
+            font-size: 0.95rem;
+            word-break: break-all;
+            font-family: 'Monaco', 'Courier New', monospace;
+            line-height: 1.5;
+        }
+        
+        /* Enhanced Footer Styles */
+        footer {
+            background: linear-gradient(145deg, #0d1117, #010409);
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 900px;
+            text-align: center;
+            color: #c9d1d9;
+            border: 1px solid #30363d;
+            margin-top: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        footer::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #58a6ff, #238636, #f78166);
+        }
+        
+        footer p:first-child {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+        
+        .developer-name {
+            color: #58a6ff;
+            font-weight: 800;
+            text-shadow: 0 0 10px rgba(88, 166, 255, 0.5);
+            animation: nameGlow 2s infinite alternate;
+        }
+        
+        @keyframes nameGlow {
+            0% { text-shadow: 0 0 5px rgba(88, 166, 255, 0.5); }
+            100% { text-shadow: 0 0 15px rgba(88, 166, 255, 0.8); }
+        }
+        
+        footer p:nth-child(2) {
+            color: #8b949e;
+            font-size: 1.1rem;
+            max-width: 700px;
+            margin: 0 auto 30px;
+            line-height: 1.6;
+        }
+        
+        .social-links {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            margin-top: 25px;
+        }
+        
+        .social-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #1f6feb, #58a6ff);
+            color: white;
+            text-decoration: none;
+            font-size: 1.8rem;
+            transition: all 0.4s;
+            box-shadow: 0 6px 15px rgba(31, 111, 235, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .social-icon::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #238636, #2ea043);
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+        
+        .social-icon:hover::before {
+            opacity: 1;
+        }
+        
+        .social-icon i {
+            position: relative;
+            z-index: 1;
+        }
+        
+        .social-icon:hover {
+            transform: translateY(-8px) rotate(5deg);
+            box-shadow: 0 15px 25px rgba(31, 111, 235, 0.4);
+        }
+        
+        .social-icon:nth-child(2) {
+            background: linear-gradient(135deg, #db61a2, #e76daf);
+            box-shadow: 0 6px 15px rgba(219, 97, 162, 0.3);
+        }
+        
+        .social-icon:nth-child(2)::before {
+            background: linear-gradient(135deg, #f78166, #fa8e74);
+        }
+        
+        .social-icon:nth-child(3) {
+            background: linear-gradient(135deg, #238636, #2ea043);
+            box-shadow: 0 6px 15px rgba(35, 134, 54, 0.3);
+        }
+        
+        .social-icon:nth-child(3)::before {
+            background: linear-gradient(135deg, #58a6ff, #79c0ff);
+        }
+        
+        .social-icon:nth-child(4) {
+            background: linear-gradient(135deg, #f78166, #fa8e74);
+            box-shadow: 0 6px 15px rgba(247, 129, 102, 0.3);
+        }
+        
+        .social-icon:nth-child(4)::before {
+            background: linear-gradient(135deg, #db61a2, #e76daf);
+        }
+        
+        .notification {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: linear-gradient(90deg, #238636, #2ea043);
+            color: white;
+            padding: 18px 28px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.4s ease;
+            z-index: 1000;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            max-width: 350px;
+        }
+        
+        .notification.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        .notification i {
+            font-size: 1.3rem;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 25px;
+            }
+            
+            h1 {
+                font-size: 2.2rem;
+            }
+            
+            .example-list {
+                grid-template-columns: 1fr;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+            }
+            
+            .social-links {
+                gap: 15px;
+            }
+            
+            .social-icon {
+                width: 55px;
+                height: 55px;
+                font-size: 1.6rem;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            body {
+                padding: 15px;
+            }
+            
+            .container, footer {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            .converter-box {
+                padding: 25px;
+            }
+            
+            .social-links {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>
+                <i class="fab fa-github"></i>
+                GIT.RAWZR
+            </h1>
+            <p class="tagline">Your shortcut to <span class="highlight">Generate Raw GitHub Links</span> instantly</p>
+        </header>
+        
+        <hr>
+        
+        <main>
+            <section class="converter-box">
+                <div class="input-section">
+                    <div class="section-title">
+                        <i class="fas fa-link"></i>
+                        GitHub Link
+                    </div>
+                    
+                    <div class="input-area" id="input-area">
+                        <div class="input-placeholder">Paste GitHub link here</div>
+                        <textarea class="github-link" id="github-link" placeholder="" rows="3"></textarea>
+                    </div>
+                    
+                    <div class="error-message" id="error-message">
+                        Please enter a valid GitHub file URL (e.g., https://github.com/user/repo/blob/main/file.txt)
+                    </div>
+                    
+                    <div class="action-buttons">
+                        <button class="paste-btn" id="paste-btn">
+                            <i class="fas fa-paste"></i> Paste Link
+                        </button>
+                        <button class="clear-btn" id="clear-btn">
+                            <i class="fas fa-times"></i> Clear
+                        </button>
+                        <button class="generate-btn" id="generate-btn" disabled>
+                            <i class="fas fa-bolt"></i> Generate Raw Link
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="arrow-container">
+                    <div class="arrow-icon">
+                        <i class="fas fa-arrow-down"></i>
+                    </div>
+                </div>
+                
+                <div class="output-section">
+                    <div class="section-title">
+                        <i class="fas fa-code"></i>
+                        Raw Link
+                    </div>
+                    
+                    <div class="output-area" id="output-area">
+                        <div class="output-placeholder">Click "Generate Raw Link" to convert</div>
+                        <div class="raw-link" id="raw-link"></div>
+                    </div>
+                    
+                    <div class="action-buttons">
+                        <button class="copy-btn" id="copy-btn">
+                            <i class="far fa-copy"></i> Copy Raw Link
+                        </button>
+                    </div>
+                </div>
+            </section>
+            
+            <section class="examples">
+                <h3>
+                    <i class="fas fa-lightbulb"></i>
+                    Try These Examples
+                </h3>
+                <div class="example-list">
+                    <div class="example-item" data-example="https://github.com/octocat/Spoon-Knife/blob/master/README.md">
+                        <div class="example-title">Basic Repository File</div>
+                        <div class="example-url">https://github.com/octocat/Spoon-Knife/blob/master/README.md</div>
+                        <div class="example-arrow">↓ converts to ↓</div>
+                        <div class="example-result">https://raw.githubusercontent.com/octocat/Spoon-Knife/master/README.md</div>
+                    </div>
+                    
+                    <div class="example-item" data-example="https://github.com/torvalds/linux/blob/v5.15/README">
+                        <div class="example-title">File with Version Tag</div>
+                        <div class="example-url">https://github.com/torvalds/linux/blob/v5.15/README</div>
+                        <div class="example-arrow">↓ converts to ↓</div>
+                        <div class="example-result">https://raw.githubusercontent.com/torvalds/linux/v5.15/README</div>
+                    </div>
+                    
+                    <div class="example-item" data-example="https://github.com/facebook/react/blob/main/package.json">
+                        <div class="example-title">Package File</div>
+                        <div class="example-url">https://github.com/facebook/react/blob/main/package.json</div>
+                        <div class="example-arrow">↓ converts to ↓</div>
+                        <div class="example-result">https://raw.githubusercontent.com/facebook/react/main/package.json</div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    
+    <footer>
+        <p>© 2026 <span class="developer-name">Paras Chourasiya</span> | Developer & Web Creator</p>
+        <p style="margin-top: 10px;">Specializing in API development, and innovative web solutions</p>
+        
+        <div class="social-links">
+            <a href="https://t.me/Aotpy" target="_blank" class="social-icon">
+                <i class="fab fa-telegram"></i>
+            </a>
+            <a href="https://instagram.com/pa74s" target="_blank" class="social-icon">
+                <i class="fab fa-instagram"></i>
+            </a>
+            <a href="https://aotpy.vercel.app" target="_blank" class="social-icon">
+                <i class="fas fa-globe"></i>
+            </a>
+            <a href="https://github.com/Aotpy" target="_blank" class="social-icon">
+                <i class="fab fa-github"></i>
+            </a>
+        </div>
+    </footer>
+    
+    <div class="notification" id="notification">
+        <i class="fas fa-check-circle"></i>
+        <span>Link copied to clipboard!</span>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const githubLinkInput = document.getElementById('github-link');
+            const rawLinkOutput = document.getElementById('raw-link');
+            const pasteBtn = document.getElementById('paste-btn');
+            const clearBtn = document.getElementById('clear-btn');
+            const generateBtn = document.getElementById('generate-btn');
+            const copyBtn = document.getElementById('copy-btn');
+            const inputArea = document.getElementById('input-area');
+            const outputArea = document.getElementById('output-area');
+            const errorMessage = document.getElementById('error-message');
+            const notification = document.getElementById('notification');
+            
+            // Function to validate GitHub URL
+            function isValidGitHubUrl(url) {
+                url = url.trim();
+                if (!url) return false;
+                
+                // Check if it's a GitHub URL
+                if (!url.includes('github.com')) return false;
+                
+                // Check if it's a file URL (contains /blob/)
+                if (!url.includes('/blob/')) {
+                    // Show specific error for repo URLs
+                    if (url.includes('github.com') && url.split('/').length >= 5) {
+                        showError("This is a repository URL. Please use a file URL (should contain '/blob/').");
+                        return false;
+                    }
+                    showError("Please enter a GitHub file URL (should contain '/blob/').");
+                    return false;
+                }
+                
+                return true;
+            }
+            
+            // Function to convert GitHub URL to raw URL
+            function convertToRawUrl(githubUrl) {
+                // Trim whitespace
+                githubUrl = githubUrl.trim();
+                
+                // If it's already a raw URL, return as is
+                if (githubUrl.includes('raw.githubusercontent.com')) {
+                    return githubUrl;
+                }
+                
+                try {
+                    // Replace github.com with raw.githubusercontent.com
+                    let rawUrl = githubUrl.replace('github.com', 'raw.githubusercontent.com');
+                    
+                    // Remove /blob from the URL
+                    rawUrl = rawUrl.replace('/blob', '');
+                    
+                    return rawUrl;
+                } catch (error) {
+                    console.error('Conversion error:', error);
+                    return null;
+                }
+            }
+            
+            // Function to show error message
+            function showError(message) {
+                errorMessage.textContent = message;
+                errorMessage.classList.add('show');
+                outputArea.classList.remove('filled');
+                copyBtn.classList.remove('active');
+            }
+            
+            // Function to hide error message
+            function hideError() {
+                errorMessage.classList.remove('show');
+            }
+            
+            // Function to update generate button state
+            function updateGenerateButton() {
+                const githubUrl = githubLinkInput.value.trim();
+                
+                if (githubUrl && isValidGitHubUrl(githubUrl)) {
+                    generateBtn.disabled = false;
+                    inputArea.classList.add('filled');
+                    hideError();
+                } else {
+                    generateBtn.disabled = true;
+                    if (githubUrl) {
+                        inputArea.classList.add('filled');
+                    } else {
+                        inputArea.classList.remove('filled');
+                    }
+                }
+            }
+            
+            // Function to show notification
+            function showNotification(message, isError = false) {
+                notification.innerHTML = isError 
+                    ? `<i class="fas fa-exclamation-circle"></i><span>${message}</span>`
+                    : `<i class="fas fa-check-circle"></i><span>${message}</span>`;
+                
+                notification.style.background = isError 
+                    ? 'linear-gradient(90deg, #f78166, #fa8e74)' 
+                    : 'linear-gradient(90deg, #238636, #2ea043)';
+                
+                notification.classList.add('show');
+                
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                }, 3000);
+            }
+            
+            // Paste button click handler
+            pasteBtn.addEventListener('click', async function() {
+                try {
+                    const text = await navigator.clipboard.readText();
+                    githubLinkInput.value = text;
+                    
+                    // Update UI
+                    updateGenerateButton();
+                    
+                    // Visual feedback
+                    pasteBtn.innerHTML = '<i class="fas fa-check"></i> Pasted!';
+                    pasteBtn.style.background = 'linear-gradient(90deg, #2ea043, #3fb950)';
+                    
+                    setTimeout(() => {
+                        pasteBtn.innerHTML = '<i class="fas fa-paste"></i> Paste Link';
+                        pasteBtn.style.background = 'linear-gradient(90deg, #6e7681, #8b949e)';
+                    }, 1500);
+                    
+                    showNotification('GitHub link pasted! Click "Generate Raw Link" to convert.');
+                } catch (err) {
+                    console.error('Failed to paste: ', err);
+                    showNotification('Failed to paste. Please paste manually.', true);
+                }
+            });
+            
+            // Clear button click handler
+            clearBtn.addEventListener('click', function() {
+                githubLinkInput.value = '';
+                rawLinkOutput.textContent = '';
+                inputArea.classList.remove('filled');
+                outputArea.classList.remove('filled');
+                copyBtn.classList.remove('active');
+                hideError();
+                updateGenerateButton();
+                githubLinkInput.focus();
+                showNotification('Input cleared. Paste a new GitHub link.');
+            });
+            
+            // Generate button click handler
+            generateBtn.addEventListener('click', function() {
+                const githubUrl = githubLinkInput.value.trim();
+                
+                if (!isValidGitHubUrl(githubUrl)) {
+                    showError("Invalid GitHub URL. Please enter a valid GitHub file URL.");
+                    return;
+                }
+                
+                const rawUrl = convertToRawUrl(githubUrl);
+                
+                if (rawUrl) {
+                    rawLinkOutput.textContent = rawUrl;
+                    rawLinkOutput.style.color = '#238636';
+                    outputArea.classList.add('filled');
+                    copyBtn.classList.add('active');
+                    hideError();
+                    
+                    // Visual feedback
+                    generateBtn.innerHTML = '<i class="fas fa-check"></i> Generated!';
+                    generateBtn.style.background = 'linear-gradient(90deg, #2ea043, #3fb950)';
+                    
+                    setTimeout(() => {
+                        generateBtn.innerHTML = '<i class="fas fa-bolt"></i> Generate Raw Link';
+                        generateBtn.style.background = 'linear-gradient(90deg, #238636, #2ea043)';
+                    }, 1500);
+                    
+                    showNotification('Raw link generated successfully!');
+                } else {
+                    showError("Failed to convert URL. Please check the format.");
+                    outputArea.classList.remove('filled');
+                    copyBtn.classList.remove('active');
+                }
+            });
+            
+            // Copy button click handler
+            copyBtn.addEventListener('click', function() {
+                const rawUrl = rawLinkOutput.textContent;
+                
+                if (!rawUrl) return;
+                
+                // Use Clipboard API to copy text
+                navigator.clipboard.writeText(rawUrl)
+                    .then(() => {
+                        showNotification('Raw link copied to clipboard!');
+                        
+                        // Visual feedback
+                        copyBtn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                        copyBtn.style.background = 'linear-gradient(90deg, #238636, #2ea043)';
+                        
+                        setTimeout(() => {
+                            copyBtn.innerHTML = '<i class="far fa-copy"></i> Copy Raw Link';
+                            copyBtn.style.background = 'linear-gradient(90deg, #1f6feb, #58a6ff)';
+                        }, 2000);
+                    })
+                    .catch(err => {
+                        console.error('Failed to copy: ', err);
+                        showNotification('Failed to copy. Please try again.', true);
+                    });
+            });
+            
+            // Example click handler
+            document.querySelectorAll('.example-item').forEach(example => {
+                example.addEventListener('click', function() {
+                    const exampleUrl = this.getAttribute('data-example');
+                    githubLinkInput.value = exampleUrl;
+                    
+                    // Update UI
+                    updateGenerateButton();
+                    
+                    // Auto-generate
+                    setTimeout(() => {
+                        generateBtn.click();
+                    }, 300);
+                    
+                    // Visual feedback on the clicked example
+                    this.style.transform = 'scale(0.98)';
+                    this.style.boxShadow = '0 5px 15px rgba(88, 166, 255, 0.4)';
+                    
+                    setTimeout(() => {
+                        this.style.transform = '';
+                        this.style.boxShadow = '';
+                    }, 300);
+                });
+            });
+            
+            // Auto-update generate button when typing
+            githubLinkInput.addEventListener('input', updateGenerateButton);
+            
+            // Auto-generate when Enter is pressed
+            githubLinkInput.addEventListener('keypress', function(event) {
+                if (event.key === 'Enter' && !generateBtn.disabled) {
+                    event.preventDefault();
+                    generateBtn.click();
+                }
+            });
+            
+            // Auto-focus on the input field (but keep it empty)
+            setTimeout(() => {
+                githubLinkInput.focus();
+            }, 500);
+            
+            // Remove any pre-filling of examples
+            // Input field will remain completely empty on page load
+        });
+    </script>
+</body>
+</html>
